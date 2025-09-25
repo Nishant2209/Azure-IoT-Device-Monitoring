@@ -8,7 +8,7 @@ const winston = require("winston");
 const cron = require("node-cron");
 const express = require("express");
 const promClient = require("prom-client");
-const EnterpriseEventHubConsumer = require("../consumers/eventHubConsumer");
+// const EnterpriseEventHubConsumer = require("../consumers/eventHubConsumer"); // Commented out Event Hub
 
 // Load configuration
 let config;
@@ -53,10 +53,10 @@ class DeviceMonitor {
     this.isMonitoring = false;
     this.lastHeartbeatTime = new Map();
     this.deviceMetrics = new Map();
-    this.eventHubConsumer = null;
+    // this.eventHubConsumer = null; // Commented out Event Hub
     this.metricsServer = null;
-    this.realTimeTelemetry = new Map();
-    this.telemetryBuffer = new Map();
+    // this.realTimeTelemetry = new Map(); // Commented out Event Hub
+    // this.telemetryBuffer = new Map(); // Commented out Event Hub
     this.alertThresholds = {
       cpuUsage: 80,
       memoryUsage: 85,
@@ -101,10 +101,10 @@ class DeviceMonitor {
       await this.startDeviceMonitoring();
       await this.startRealTimeMessageMonitoring();
 
-      // Start Event Hub consumer if enabled
-      if (config.monitoring.enableEventHubMonitoring) {
-        await this.startEventHubConsumer();
-      }
+      // Start Event Hub consumer if enabled - COMMENTED OUT
+      // if (config.monitoring.enableEventHubMonitoring) {
+      //   await this.startEventHubConsumer();
+      // }
 
       // Start metrics server if enabled
       if (config.monitoring.enableMetricsEndpoint) {
@@ -163,176 +163,176 @@ class DeviceMonitor {
   }
 
   /**
-   * Start Enterprise Event Hub Consumer
+   * Start Enterprise Event Hub Consumer - COMMENTED OUT
    */
-  async startEventHubConsumer() {
-    try {
-      logger.info("Starting Enterprise Event Hub Consumer...");
+  // async startEventHubConsumer() {
+  //   try {
+  //     logger.info("Starting Enterprise Event Hub Consumer...");
 
-      this.eventHubConsumer = new EnterpriseEventHubConsumer(config, logger);
+  //     this.eventHubConsumer = new EnterpriseEventHubConsumer(config, logger);
 
-      // Set up event handlers
-      this.eventHubConsumer.on("telemetryReceived", (telemetryData) => {
-        this.handleRealTimeTelemetry(telemetryData);
-      });
+  //     // Set up event handlers
+  //     this.eventHubConsumer.on("telemetryReceived", (telemetryData) => {
+  //       this.handleRealTimeTelemetry(telemetryData);
+  //     });
 
-      this.eventHubConsumer.on("processingError", (errorData) => {
-        logger.error("Event Hub processing error:", errorData.error);
-      });
+  //     this.eventHubConsumer.on("processingError", (errorData) => {
+  //       logger.error("Event Hub processing error:", errorData.error);
+  //     });
 
-      this.eventHubConsumer.on("healthCheck", (health) => {
-        logger.debug("Event Hub health check:", health);
-        if (health.status !== "healthy") {
-          logger.warn("Event Hub health issues detected:", health);
-        }
-      });
+  //     this.eventHubConsumer.on("healthCheck", (health) => {
+  //       logger.debug("Event Hub health check:", health);
+  //       if (health.status !== "healthy") {
+  //         logger.warn("Event Hub health issues detected:", health);
+  //       }
+  //     });
 
-      this.eventHubConsumer.on("fatalError", (errorData) => {
-        logger.error("Fatal Event Hub error:", errorData.error);
-        // Implement recovery logic or alerting
-      });
+  //     this.eventHubConsumer.on("fatalError", (errorData) => {
+  //       logger.error("Fatal Event Hub error:", errorData.error);
+  //       // Implement recovery logic or alerting
+  //     });
 
-      // Start the consumer
-      await this.eventHubConsumer.start();
+  //     // Start the consumer
+  //     await this.eventHubConsumer.start();
 
-      logger.info("Enterprise Event Hub Consumer started successfully");
-    } catch (error) {
-      logger.error("Failed to start Event Hub consumer:", error);
-      throw error;
-    }
-  }
+  //     logger.info("Enterprise Event Hub Consumer started successfully");
+  //   } catch (error) {
+  //     logger.error("Failed to start Event Hub consumer:", error);
+  //     throw error;
+  //   }
+  // }
 
   /**
-   * Handle real-time telemetry from Event Hub
+   * Handle real-time telemetry from Event Hub - COMMENTED OUT
    */
-  handleRealTimeTelemetry(telemetryData) {
-    const { deviceId, messageType, data, timestamp } = telemetryData;
+  // handleRealTimeTelemetry(telemetryData) {
+  //   const { deviceId, messageType, data, timestamp } = telemetryData;
 
-    try {
-      // Update device information
-      if (!this.devices.has(deviceId)) {
-        // New device discovered via telemetry
-        this.devices.set(deviceId, {
-          deviceId: deviceId,
-          status: "Enabled",
-          isOnline: true,
-          lastActivityTime: timestamp,
-          connectionState: "Connected",
-          discoveredVia: "EventHub",
-        });
-        logger.info(`New device discovered via Event Hub: ${deviceId}`);
-      } else {
-        // Update existing device
-        const device = this.devices.get(deviceId);
-        device.lastActivityTime = timestamp;
-        device.isOnline = true;
-        device.connectionState = "Connected";
-        this.devices.set(deviceId, device);
-      }
+  //   try {
+  //     // Update device information
+  //     if (!this.devices.has(deviceId)) {
+  //       // New device discovered via telemetry
+  //       this.devices.set(deviceId, {
+  //         deviceId: deviceId,
+  //         status: "Enabled",
+  //         isOnline: true,
+  //         lastActivityTime: timestamp,
+  //         connectionState: "Connected",
+  //         discoveredVia: "EventHub",
+  //       });
+  //       logger.info(`New device discovered via Event Hub: ${deviceId}`);
+  //     } else {
+  //       // Update existing device
+  //       const device = this.devices.get(deviceId);
+  //       device.lastActivityTime = timestamp;
+  //       device.isOnline = true;
+  //       device.connectionState = "Connected";
+  //       this.devices.set(deviceId, device);
+  //     }
 
-      // Store real-time telemetry
-      if (!this.realTimeTelemetry.has(deviceId)) {
-        this.realTimeTelemetry.set(deviceId, []);
-      }
+  //     // Store real-time telemetry
+  //     if (!this.realTimeTelemetry.has(deviceId)) {
+  //       this.realTimeTelemetry.set(deviceId, []);
+  //     }
 
-      const telemetryHistory = this.realTimeTelemetry.get(deviceId);
-      telemetryHistory.push({
-        timestamp: new Date(timestamp),
-        messageType,
-        data: data,
-      });
+  //     const telemetryHistory = this.realTimeTelemetry.get(deviceId);
+  //     telemetryHistory.push({
+  //       timestamp: new Date(timestamp),
+  //       messageType,
+  //       data: data,
+  //     });
 
-      // Keep only last 100 entries per device
-      if (telemetryHistory.length > 100) {
-        telemetryHistory.splice(0, telemetryHistory.length - 100);
-      }
+  //     // Keep only last 100 entries per device
+  //     if (telemetryHistory.length > 100) {
+  //       telemetryHistory.splice(0, telemetryHistory.length - 100);
+  //     }
 
-      this.realTimeTelemetry.set(deviceId, telemetryHistory);
+  //     this.realTimeTelemetry.set(deviceId, telemetryHistory);
 
-      // Update heartbeat time for heartbeat messages
-      if (messageType === "heartbeat") {
-        this.lastHeartbeatTime.set(deviceId, new Date(timestamp));
-      }
+  //     // Update heartbeat time for heartbeat messages
+  //     if (messageType === "heartbeat") {
+  //       this.lastHeartbeatTime.set(deviceId, new Date(timestamp));
+  //     }
 
-      // Process telemetry data for metrics
-      if (messageType === "telemetry" && data.system) {
-        this.updateDeviceMetrics(deviceId, data);
-      }
+  //     // Process telemetry data for metrics
+  //     if (messageType === "telemetry" && data.system) {
+  //       this.updateDeviceMetrics(deviceId, data);
+  //     }
 
-      // Buffer telemetry for batch processing
-      this.bufferTelemetryData(deviceId, telemetryData);
+  //     // Buffer telemetry for batch processing
+  //     this.bufferTelemetryData(deviceId, telemetryData);
 
-      logger.debug(
-        `Processed real-time telemetry from ${deviceId}: ${messageType}`
-      );
-    } catch (error) {
-      logger.error(
-        `Error handling real-time telemetry for device ${deviceId}:`,
-        error
-      );
-    }
-  }
+  //     logger.debug(
+  //       `Processed real-time telemetry from ${deviceId}: ${messageType}`
+  //     );
+  //   } catch (error) {
+  //     logger.error(
+  //       `Error handling real-time telemetry for device ${deviceId}:`,
+  //       error
+  //     );
+  //   }
+  // }
 
   /**
-   * Buffer telemetry data for batch processing
+   * Buffer telemetry data for batch processing - COMMENTED OUT
    */
-  bufferTelemetryData(deviceId, telemetryData) {
-    if (!this.telemetryBuffer.has(deviceId)) {
-      this.telemetryBuffer.set(deviceId, []);
-    }
+  // bufferTelemetryData(deviceId, telemetryData) {
+  //   if (!this.telemetryBuffer.has(deviceId)) {
+  //     this.telemetryBuffer.set(deviceId, []);
+  //   }
 
-    const buffer = this.telemetryBuffer.get(deviceId);
-    buffer.push({
-      ...telemetryData,
-      bufferedAt: new Date(),
-    });
+  //   const buffer = this.telemetryBuffer.get(deviceId);
+  //   buffer.push({
+  //     ...telemetryData,
+  //     bufferedAt: new Date(),
+  //   });
 
-    // Process buffer when it reaches certain size or age
-    if (buffer.length >= 10) {
-      this.processTelemetryBuffer(deviceId);
-    }
-  }
+  //   // Process buffer when it reaches certain size or age
+  //   if (buffer.length >= 10) {
+  //     this.processTelemetryBuffer(deviceId);
+  //   }
+  // }
 
   /**
-   * Process buffered telemetry data
+   * Process buffered telemetry data - COMMENTED OUT
    */
-  processTelemetryBuffer(deviceId) {
-    const buffer = this.telemetryBuffer.get(deviceId);
-    if (!buffer || buffer.length === 0) return;
+  // processTelemetryBuffer(deviceId) {
+  //   const buffer = this.telemetryBuffer.get(deviceId);
+  //   if (!buffer || buffer.length === 0) return;
 
-    try {
-      // Perform batch analytics
-      const analytics = this.analyzeTelemetryBatch(buffer);
+  //   try {
+  //     // Perform batch analytics
+  //     const analytics = this.analyzeTelemetryBatch(buffer);
 
-      // Store analytics results
-      if (!this.deviceMetrics.has(deviceId)) {
-        this.deviceMetrics.set(deviceId, {
-          history: [],
-          alerts: [],
-          statistics: {},
-          analytics: {},
-        });
-      }
+  //     // Store analytics results
+  //     if (!this.deviceMetrics.has(deviceId)) {
+  //       this.deviceMetrics.set(deviceId, {
+  //         history: [],
+  //         alerts: [],
+  //         statistics: {},
+  //         analytics: {},
+  //       });
+  //     }
 
-      const metrics = this.deviceMetrics.get(deviceId);
-      metrics.analytics = {
-        ...metrics.analytics,
-        ...analytics,
-        lastAnalyzed: new Date(),
-      };
+  //     const metrics = this.deviceMetrics.get(deviceId);
+  //     metrics.analytics = {
+  //       ...metrics.analytics,
+  //       ...analytics,
+  //       lastAnalyzed: new Date(),
+  //     };
 
-      this.deviceMetrics.set(deviceId, metrics);
+  //     this.deviceMetrics.set(deviceId, metrics);
 
-      // Clear buffer
-      this.telemetryBuffer.set(deviceId, []);
+  //     // Clear buffer
+  //     this.telemetryBuffer.set(deviceId, []);
 
-      logger.debug(
-        `Processed telemetry buffer for ${deviceId}: ${buffer.length} messages`
-      );
-    } catch (error) {
-      logger.error(`Error processing telemetry buffer for ${deviceId}:`, error);
-    }
-  }
+  //     logger.debug(
+  //       `Processed telemetry buffer for ${deviceId}: ${buffer.length} messages`
+  //     );
+  //   } catch (error) {
+  //     logger.error(`Error processing telemetry buffer for ${deviceId}:`, error);
+  //   }
+  // }
 
   /**
    * Analyze telemetry batch for insights
@@ -422,7 +422,7 @@ class DeviceMonitor {
           timestamp: new Date(),
           services: {
             deviceMonitor: this.isMonitoring,
-            eventHub: this.eventHubConsumer?.isRunning || false,
+            // eventHub: this.eventHubConsumer?.isRunning || false, // Commented out Event Hub
           },
           devices: {
             total: this.devices.size,
@@ -437,11 +437,11 @@ class DeviceMonitor {
       // Metrics endpoint
       app.get("/metrics", async (req, res) => {
         try {
-          // Get Event Hub metrics if available
+          // Get Event Hub metrics if available - COMMENTED OUT
           let eventHubMetrics = "";
-          if (this.eventHubConsumer) {
-            eventHubMetrics = await this.eventHubConsumer.getMetrics();
-          }
+          // if (this.eventHubConsumer) {
+          //   eventHubMetrics = await this.eventHubConsumer.getMetrics();
+          // }
 
           // Add custom device metrics
           const deviceMetrics = this.generateDeviceMetrics();
@@ -460,8 +460,8 @@ class DeviceMonitor {
           ([deviceId, device]) => ({
             deviceId,
             ...device,
-            realtimeTelemetry:
-              this.realTimeTelemetry.get(deviceId)?.slice(-10) || [],
+            // realtimeTelemetry:
+            //   this.realTimeTelemetry.get(deviceId)?.slice(-10) || [], // Commented out Event Hub
             metrics: this.deviceMetrics.get(deviceId)?.analytics || {},
           })
         );
@@ -469,16 +469,18 @@ class DeviceMonitor {
         res.json(devices);
       });
 
-      // Device-specific telemetry endpoint
+      // Device-specific telemetry endpoint - COMMENTED OUT (Event Hub)
       app.get("/devices/:deviceId/telemetry", (req, res) => {
         const deviceId = req.params.deviceId;
-        const telemetry = this.realTimeTelemetry.get(deviceId) || [];
-        const limit = parseInt(req.query.limit) || 50;
+        // const telemetry = this.realTimeTelemetry.get(deviceId) || []; // Commented out Event Hub
+        // const limit = parseInt(req.query.limit) || 50;
 
         res.json({
           deviceId,
-          telemetry: telemetry.slice(-limit),
-          totalCount: telemetry.length,
+          // telemetry: telemetry.slice(-limit), // Commented out Event Hub
+          // totalCount: telemetry.length, // Commented out Event Hub
+          message:
+            "Real-time telemetry requires Event Hub integration (currently disabled)",
         });
       });
 
@@ -514,15 +516,15 @@ class DeviceMonitor {
     metrics += `# TYPE device_monitor_online_devices gauge\\n`;
     metrics += `device_monitor_online_devices ${onlineDevices}\\n`;
 
-    // Real-time telemetry metrics
-    let totalTelemetryMessages = 0;
-    this.realTimeTelemetry.forEach((telemetry) => {
-      totalTelemetryMessages += telemetry.length;
-    });
+    // Real-time telemetry metrics - COMMENTED OUT (Event Hub)
+    // let totalTelemetryMessages = 0;
+    // this.realTimeTelemetry.forEach((telemetry) => {
+    //   totalTelemetryMessages += telemetry.length;
+    // });
 
-    metrics += `# HELP device_monitor_realtime_telemetry_messages Total real-time telemetry messages\\n`;
-    metrics += `# TYPE device_monitor_realtime_telemetry_messages counter\\n`;
-    metrics += `device_monitor_realtime_telemetry_messages ${totalTelemetryMessages}\\n`;
+    // metrics += `# HELP device_monitor_realtime_telemetry_messages Total real-time telemetry messages\\n`;
+    // metrics += `# TYPE device_monitor_realtime_telemetry_messages counter\\n`;
+    // metrics += `device_monitor_realtime_telemetry_messages ${totalTelemetryMessages}\\n`;
 
     return metrics;
   }
@@ -1020,10 +1022,10 @@ class DeviceMonitor {
       this.iotHubClient.close();
     }
 
-    // Shutdown Event Hub consumer
-    if (this.eventHubConsumer) {
-      await this.eventHubConsumer.shutdown();
-    }
+    // Shutdown Event Hub consumer - COMMENTED OUT
+    // if (this.eventHubConsumer) {
+    //   await this.eventHubConsumer.shutdown();
+    // }
 
     // Close metrics server
     if (this.metricsServer) {
