@@ -5,6 +5,8 @@ npm-debug.log*
 # Configuration (contains sensitive Azure credentials)
 config/config.js
 
+certificates/
+
 # Logs
 logs/
 *.log
