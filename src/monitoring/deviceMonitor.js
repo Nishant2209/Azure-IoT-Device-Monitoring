@@ -640,7 +640,7 @@ class DeviceMonitor {
           now - lastHeartbeat < this.alertThresholds.heartbeatTimeoutMs;
 
         // Device is online if connected OR has recent activity OR has heartbeat
-        device.isOnline = isConnected || hasRecentActivity || hasHeartbeat;
+        device.isOnline = isConnected || hasHeartbeat;
         device.lastHeartbeat = lastHeartbeat;
         device.lastActivityTime = twin.lastActivityTime;
 
