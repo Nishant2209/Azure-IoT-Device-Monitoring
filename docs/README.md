@@ -12,7 +12,8 @@ IoT Hub/
 │   ├── 📁 device/                   # Device-related components
 │   │   ├── windowsIoTDevice.js      # Main Windows IoT device client
 │   ├── 📁 monitoring/               # Monitoring and dashboard
-│   │   └── deviceMonitor.js         # Enterprise device monitor with dashboard
+│   │   ├── eventHubMonitor.js       # Device monitor (Event Hub driven)
+│   │   └── iotHubMonitor.js         # Device monitor (IoT Hub polling)
 │   ├── 📁 consumers/                # Event processing consumers
 │   │   └── eventHubConsumer.js      # Enterprise Event Hub consumer
 │   └── 📁 utils/                    # Utility modules
@@ -23,8 +24,7 @@ IoT Hub/
 ├── 📁 docs/                         # Documentation
 │   └── README.md                    # This comprehensive guide
 ├── 📁 scripts/                      # Utility scripts
-│   ├── setup.js                     # Project setup script
-│   ├── demo.js                      # Demo script
+│   └── setup.js                     # Project setup script
 ├── 📁 tests/                        # Test files
 │   └── test-eventhub.js             # Event Hub integration tests
 ├── 📁 logs/                         # Log files (auto-generated)
@@ -63,24 +63,28 @@ IoT Hub/
 
 ### **📊 Monitoring Components (`src/monitoring/`)**
 
-#### **`deviceMonitor.js`** - Enterprise Device Monitor
+#### **`eventHubMonitor.js`** - Device Monitor (Event Hub)
 
-- **Purpose**: Real-time device monitoring with comprehensive analytics
+- **Purpose**: Real-time device monitoring powered by Event Hub telemetry
 - **Features**:
   - Real-time Event Hub telemetry processing
-  - Live console dashboard with device status
+  - JSON console dashboard with device status
   - REST API endpoints for external integration
   - Prometheus metrics integration
-  - Device discovery and status tracking
+  - Device discovery and status tracking from event activity
   - Alert system with configurable thresholds
   - Batch telemetry analytics
   - Health monitoring and reporting
 - **Monitoring Capabilities**:
   - Online/offline device detection
   - System performance alerts (CPU, memory, disk)
-  - Real-time telemetry visualization
-  - Historical data analysis
-  - Device twin synchronization
+  - Real-time telemetry inspection
+  - Historical data rollups
+
+#### **`iotHubMonitor.js`** - Device Monitor (IoT Hub)
+
+- **Purpose**: IoT Hub–driven monitor using device twin and connection state
+- **Use when**: You prefer periodic IoT Hub polling over Event Hub streams
 
 ### **🔄 Event Consumers (`src/consumers/`)**
 
@@ -139,10 +143,6 @@ IoT Hub/
 - **Purpose**: Initialize project environment and validate configuration
 - **Features**: Directory creation, config validation, dependency checks
 
-#### **`demo.js`** - Demonstration Script
-
-- **Purpose**: Showcase solution features and capabilities
-
 ### **🧪 Tests (`tests/`)**
 
 #### **`test-eventhub.js`** - Event Hub Integration Test
@@ -154,7 +154,7 @@ IoT Hub/
 
 ## **🔗 API Endpoints**
 
-When running the device monitor (`npm run monitor`), the following REST API endpoints are available:
+When running the Event Hub monitor (`npm run monitor:eventhub`) or IoT Hub monitor (`npm run monitor:iothub`), the following REST API endpoints are available:
 
 ### **🏥 Health Check**
 
@@ -263,8 +263,11 @@ npm run simulate
 ### **Monitoring Operations**
 
 ```bash
-# Start the enterprise monitoring dashboard
-npm run monitor
+# Start the Event Hub–based monitor (recommended)
+npm run monitor:eventhub
+
+# Start the IoT Hub–based monitor (twin/polling)
+npm run monitor:iothub
 ```
 
 ### **Testing**
@@ -279,12 +282,6 @@ npm run test-eventhub
 ```bash
 # Set up the project environment
 npm run setup
-
-# Run demonstration script
-npm run demo
-
-# Invoke direct methods on devices
-npm run invoke-method
 ```
 
 ---
@@ -365,17 +362,15 @@ graph TD
 
 ```mermaid
 graph TD
-    A[Monitor Start] --> B[Connect to IoT Hub]
-    B --> C[Start Event Hub Consumer]
-    C --> D[Start Metrics Server]
-    D --> E[Device Discovery]
-    E --> F[Real-time Processing]
-    F --> G[Update Device Status]
-    G --> H[Generate Analytics]
-    H --> I[Check Health]
-    I --> J[Update Dashboard]
-    J --> K[Serve API Requests]
-    K --> F
+    A[Monitor Start] --> B[Start Event Hub Consumer]
+    B --> C[Start Metrics Server]
+    C --> D[Real-time Processing]
+    D --> E[Update Device Status]
+    E --> F[Generate Analytics]
+    F --> G[Check Health]
+    G --> H[Update Dashboard]
+    H --> I[Serve API Requests]
+    I --> D
 ```
 
 ### **5. Alert Processing Workflow**
@@ -396,23 +391,6 @@ graph TD
     J --> K
     K --> L[Update Device Status]
     L --> M[Display in Dashboard]
-```
-
-### **6. Direct Method Execution Workflow**
-
-```mermaid
-graph TD
-    A[Direct Method Call] --> B[Validate Method Name]
-    B --> C{Method Supported?}
-    C -->|reboot| D[Schedule Reboot]
-    C -->|updateConfig| E[Update Configuration]
-    C -->|getDiagnostics| F[Collect Diagnostics]
-    C -->|No| G[Return Error]
-    D --> H[Send Response]
-    E --> H
-    F --> H
-    G --> H
-    H --> I[Execute Action]
 ```
 
 ---
@@ -461,33 +439,24 @@ npm run device
 [INFO] Heartbeat started with 60000ms interval
 ```
 
-#### **Terminal 2: Start Monitor Dashboard**
+#### **Terminal 2: Start Monitor (choose one)**
 
 ```bash
-npm run monitor
+# Event Hub monitor (recommended)
+npm run monitor:eventhub
+
+# IoT Hub monitor
+npm run monitor:iothub
 ```
 
-**Expected Output:**
+**Expected Output (Event Hub monitor):**
 
 ```
-[INFO] Starting Device Monitoring Service...
-[INFO] Connected to IoT Hub successfully
+[INFO] Starting Device Monitoring Service with Event Hub integration...
 [INFO] Enterprise Event Hub Consumer started successfully
 [INFO] Metrics server started on port 3001
 [INFO] Health check: http://localhost:3001/health
-
-╔══════════════════════════════════════════════════════════════╗
-║                    IoT Device Monitor Dashboard              ║
-╠══════════════════════════════════════════════════════════════╣
-║ Total Devices: 1          System Health: HEALTHY            ║
-║ Online: 1               Offline: 0               ║
-║ Devices with Alerts: 0        Total Alerts: 0        ║
-╠══════════════════════════════════════════════════════════════╣
-║                        Device Status                         ║
-╠══════════════════════════════════════════════════════════════╣
-║   simDevice01      🟢 ONLINE  Connected     ║
-║     Last Activity: 2:30:45 PM                    ║
-╚══════════════════════════════════════════════════════════════╝
+{"systemHealth":{"status":"HEALTHY", ...}, "devices":[ ... ]}  # JSON dashboard
 ```
 
 ### **Testing**
@@ -495,9 +464,6 @@ npm run monitor
 ```bash
 # Test Event Hub connectivity
 npm run test-eventhub
-
-# Test direct method invocation
-npm run invoke-method
 ```
 
 ### **Accessing APIs**
@@ -522,7 +488,7 @@ npm run invoke-method
 
 ### **📊 Monitoring Features**
 
-- ✅ **Real-time Dashboard**: Live device status visualization
+- ✅ **JSON Console Dashboard**: Live device status in JSON
 - ✅ **Event Hub Integration**: High-throughput telemetry processing
 - ✅ **REST APIs**: External system integration
 - ✅ **Prometheus Metrics**: Industry-standard monitoring
@@ -568,13 +534,13 @@ npm run invoke-method
 #### **API Not Responding**
 
 1. **Port Availability**: Ensure port 3001 is not blocked
-2. **Monitor Running**: Verify `npm run monitor` is active
+2. **Monitor Running**: Verify `npm run monitor:eventhub` or `npm run monitor:iothub` is active
 3. **Firewall**: Check Windows Firewall settings for localhost:3001
 
 #### **High Memory Alerts**
 
 1. **Expected Behavior**: System monitoring may trigger memory alerts
-2. **Adjust Thresholds**: Modify alert thresholds in deviceMonitor.js
+2. **Adjust Thresholds**: Modify alert thresholds in `src/monitoring/eventHubMonitor.js`
 3. **System Resources**: Check if system actually has high memory usage
 
 ### **Log Locations**
