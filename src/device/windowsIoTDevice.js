@@ -4,14 +4,14 @@
  */
 
 const { Client, Message } = require("azure-iot-device");
-const { Mqtt } = require("azure-iot-device-mqtt");
+const { MqttWs } = require("azure-iot-device-mqtt");
 const { ProvisioningDeviceClient } = require("azure-iot-provisioning-device");
 const {
-  Mqtt: ProvisioningMqtt,
+  MqttWs: ProvisioningMqttWs,
 } = require("azure-iot-provisioning-device-mqtt");
-const {
-  SymmetricKeySecurityClient,
-} = require("azure-iot-security-symmetric-key");
+const { X509Security } = require("azure-iot-security-x509");
+const fs = require("fs");
+const path = require("path");
 const winston = require("winston");
 const os = require("os");
 const si = require("systeminformation");
@@ -75,10 +75,10 @@ class WindowsIoTDevice {
       await this.collectDeviceInfo();
 
       // Provision device using DPS
-      const connectionString = await this.provisionDevice();
+      const connectionInfo = await this.provisionDevice();
 
       // Connect to IoT Hub
-      await this.connectToIoTHub(connectionString);
+      await this.connectToIoTHub(connectionInfo);
 
       // Start telemetry and heartbeat
       this.startTelemetry();
@@ -100,25 +100,64 @@ class WindowsIoTDevice {
    */
   async provisionDevice() {
     return new Promise((resolve, reject) => {
-      logger.info("Provisioning device with DPS...");
+      logger.info("Provisioning device with DPS using X.509 certificates...");
 
-      const securityClient = new SymmetricKeySecurityClient(
-        config.dps.registrationId,
-        config.dps.symmetricKey
+      // Read X.509 certificate and private key
+      let cert, key;
+      try {
+        const certPath = path.resolve(config.dps.x509.certFile);
+        const keyPath = path.resolve(config.dps.x509.keyFile);
+
+        cert = fs.readFileSync(certPath, "utf8");
+        key = fs.readFileSync(keyPath, "utf8");
+
+        logger.info(`Certificate loaded from: ${certPath}`);
+        logger.info(`Private key loaded from: ${keyPath}`);
+      } catch (error) {
+        logger.error("Failed to load X.509 certificate or key:", error);
+        reject(error);
+        return;
+      }
+
+      // Create X509 certificate object with cert and key
+      const x509Certificate = {
+        cert: cert,
+        key: key,
+        passphrase: config.dps.x509.passphrase,
+      };
+
+      const securityClient = new X509Security(
+        this.registrationId,
+        x509Certificate
       );
+
+      logger.info("X509Security client created successfully");
+
+      const provisioningTransport = new ProvisioningMqttWs();
+
+      // Set certificate options for the transport
+      provisioningTransport.setTransportOptions({
+        cert: cert,
+        key: key,
+        passphrase: config.dps.x509.passphrase,
+      });
 
       const provisioningClient = ProvisioningDeviceClient.create(
         config.dps.globalEndpoint,
         config.dps.scopeId,
-        new ProvisioningMqtt(),
+        provisioningTransport,
         securityClient
       );
+
+      logger.info("Provisioning client created successfully");
 
       // Add device information to registration
       provisioningClient.setProvisioningPayload({
         deviceInfo: this.deviceInfo,
         timestamp: new Date().toISOString(),
       });
+
+      logger.info("Starting DPS registration...");
 
       provisioningClient.register((err, result) => {
         if (err) {
@@ -131,8 +170,8 @@ class WindowsIoTDevice {
             status: result.status,
           });
 
-          const connectionString = `HostName=${result.assignedHub};DeviceId=${result.deviceId};SharedAccessKey=${config.dps.symmetricKey}`;
-          resolve(connectionString);
+          const connectionString = `HostName=${result.assignedHub};DeviceId=${result.deviceId};x509=true`;
+          resolve({ connectionString, cert, key });
         }
       });
     });
@@ -141,20 +180,23 @@ class WindowsIoTDevice {
   /**
    * Connect to IoT Hub
    */
-  async connectToIoTHub(connectionString) {
+  async connectToIoTHub(connectionInfo) {
     return new Promise((resolve, reject) => {
-      this.client = Client.fromConnectionString(connectionString, Mqtt);
+      const { connectionString, cert, key } = connectionInfo;
 
-      // Configure client options for security
+      // Create client with MQTT over WebSockets and X.509 authentication
+      this.client = Client.fromConnectionString(connectionString, MqttWs);
+
+      // Set X.509 certificate options
       this.client.setOptions({
-        keepAlive: 240,
-        connectTimeout: 60000,
-        timeout: 60000,
-        retryPolicy: {
-          policy: "exponential_back_off_with_jitter",
-          maxRetryDelayInMs: 300000,
-        },
+        cert: cert,
+        key: key,
+        passphrase: config.dps.x509.passphrase,
+        ...config.mqtt.webSocketOptions,
       });
+
+      // Skip retry policy configuration for now - use default
+      // this.client.setRetryPolicy() will use default retry policy
 
       // Setup connection event handlers
       this.client.on("connect", () => {
@@ -199,6 +241,15 @@ class WindowsIoTDevice {
           si.networkInterfaces(),
           si.diskLayout(),
         ]);
+
+      // Set dynamic device ID and registration ID based on system serial number
+      this.systemSerial = system.serial || system.uuid || os.hostname();
+      this.deviceId = `device-${this.systemSerial}`;
+      this.registrationId = this.deviceId;
+
+      logger.info(`System Serial Number: ${this.systemSerial}`);
+      logger.info(`Dynamic Device ID: ${this.deviceId}`);
+      logger.info(`Registration ID: ${this.registrationId}`);
 
       this.deviceInfo = {
         hostname: os.hostname(),
@@ -266,7 +317,7 @@ class WindowsIoTDevice {
 
         // Add message properties
         message.properties.add("messageType", "telemetry");
-        message.properties.add("deviceId", config.device.deviceId);
+        message.properties.add("deviceId", this.deviceId);
         message.properties.add("timestamp", new Date().toISOString());
 
         this.client.sendEvent(message, (err) => {
@@ -294,7 +345,7 @@ class WindowsIoTDevice {
       if (!this.isConnected) return;
 
       const heartbeatData = {
-        deviceId: config.device.deviceId,
+        deviceId: this.deviceId,
         status: "online",
         timestamp: new Date().toISOString(),
         uptime: process.uptime(),
@@ -343,7 +394,7 @@ class WindowsIoTDevice {
 
     return {
       timestamp: new Date().toISOString(),
-      deviceId: config.device.deviceId,
+      deviceId: this.deviceId,
       system: {
         uptime: os.uptime(),
         loadAverage: os.loadavg(),
@@ -534,7 +585,7 @@ class WindowsIoTDevice {
     // Send offline status
     if (this.client && this.isConnected) {
       const offlineMessage = {
-        deviceId: config.device.deviceId,
+        deviceId: this.deviceId,
         status: "offline",
         timestamp: new Date().toISOString(),
         reason: "graceful_shutdown",
@@ -559,7 +610,6 @@ class WindowsIoTDevice {
 }
 
 // Create logs directory if it doesn't exist
-const fs = require("fs");
 if (!fs.existsSync("logs")) {
   fs.mkdirSync("logs");
 }
