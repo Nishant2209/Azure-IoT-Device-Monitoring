@@ -46,7 +46,7 @@ For development and testing, use our automated script:
 
 ```bash
 # Generate test certificates
-node scripts/generateTestCertificates.js
+npm run generate-certs
 ```
 
 This creates:
@@ -57,13 +57,13 @@ This creates:
 - `certificates/device-key.pem` - Device private key
 - `certificates/verification.key` - For Azure verification
 
-## 🏭 Step 2: Azure IoT Hub Configuration
+## 🏭 Step 2: Azure Device Provisioning Service (DPS) Configuration
 
-### 2.1 Upload CA Certificate to IoT Hub
+### 2.1 Upload CA Certificate to Device Provisioning Service
 
-1. **Navigate to IoT Hub in Azure Portal**
+1. **Navigate to Device Provisioning Service in Azure Portal**
 
-   - Go to your IoT Hub resource
+   - Go to your Device Provisioning Service resource
    - Select **Settings** → **Certificates**
 
 2. **Add Certificate**
@@ -93,18 +93,19 @@ This creates:
 5. **Certificate Status**
    - Your certificate should now show status as **Verified** ✅
 
-### 2.2 Enable X.509 Authentication in IoT Hub
+### 2.2 Link IoT Hub to Device Provisioning Service
 
-1. **Go to IoT Hub Settings**
+1. **Configure Linked IoT Hubs**
 
-   - Navigate to **Settings** → **Shared access policies**
-   - Ensure **Device connects** policy allows device connections
+   - In your DPS resource, navigate to **Settings** → **Linked IoT hubs**
+   - Click **+ Add** if your IoT Hub is not already linked
+   - Select your IoT Hub and configure the connection policy
+   - Click **Save**
 
-2. **Configure Device Registry** (Optional for individual devices)
-   - Go to **Device management** → **IoT devices**
-   - For individual device registration, you can add devices with X.509 authentication
+2. **Verify IoT Hub Connection**
+   - Ensure your IoT Hub shows as **Connected** in the linked hubs list
 
-## 🔄 Step 3: Device Provisioning Service (DPS) Configuration
+## 🔄 Step 3: Configure Device Enrollment
 
 ### 3.1 Configure Enrollment Group
 
