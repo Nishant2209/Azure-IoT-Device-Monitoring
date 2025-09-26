@@ -6,11 +6,15 @@
   "scripts": {
     "device": "node src/device/windowsIoTDevice.js",
     "monitor": "node src/monitoring/deviceMonitor.js",
+    "clean-monitor": "node src/monitoring/cleanDeviceMonitor.js",
     "simulate": "node src/device/simulateDevice.js",
     "test-eventhub": "node tests/test-eventhub.js",
     "setup": "node scripts/setup.js",
     "demo": "node scripts/demo.js",
     "invoke-method": "node scripts/direactMethodInvoke.js",
+    "generate-certs": "node scripts/generateCertificates.js",
+    "generate-verification": "node scripts/generateVerificationCert.js",
+    "setup-x509": "node scripts/setupX509.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [
@@ -23,19 +27,21 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "@azure/event-hubs": "^5.11.4",
+    "@azure/identity": "^3.4.2",
     "azure-iot-device": "^1.18.3",
     "azure-iot-device-mqtt": "^1.16.3",
     "azure-iot-provisioning-device": "^1.9.1",
     "azure-iot-provisioning-device-mqtt": "^1.6.3",
-    "azure-iot-security-symmetric-key": "^1.6.3",
+    "azure-iot-security-x509": "^1.8.2",
     "azure-iothub": "^1.16.6",
-    "winston": "^3.11.0",
+    "express": "^4.18.2",
+    "fs": "^0.0.1-security",
     "node-cron": "^3.0.2",
     "os-utils": "^0.0.14",
-    "systeminformation": "^5.21.15",
-    "@azure/event-hubs": "^5.11.4",
-    "@azure/identity": "^3.4.2",
+    "path": "^0.12.7",
     "prom-client": "^15.1.0",
-    "express": "^4.18.2"
+    "systeminformation": "^5.21.15",
+    "winston": "^3.11.0"
   }
 }
