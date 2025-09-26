@@ -69,7 +69,7 @@ function createCertificateDirectory() {
 function generateTestCertificates() {
   console.log("🔐 Generating test certificates...");
   try {
-    const generateScript = path.join(__dirname, "generateTestCertificates.js");
+    const generateScript = path.join(__dirname, "generateCertificates.js");
     execSync(`node "${generateScript}"`, { stdio: "inherit" });
     console.log("✅ Test certificates generated");
     return true;
@@ -100,7 +100,8 @@ function displayNextSteps() {
     "- Generate verification cert: npm run generate-verification <code>"
   );
   console.log("- Run device: npm run device");
-  console.log("- Run monitor: npm run monitor\n");
+  console.log("- Run Event Hub monitor: npm run monitor:eventhub");
+  console.log("- Run IoT Hub monitor: npm run monitor:iothub\n");
 
   console.log("⚠️  Remember: These are test certificates only!");
   console.log("   Use proper CA-issued certificates for production.\n");
