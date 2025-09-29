@@ -12,6 +12,7 @@
     "setup": "node scripts/setup.js",
     "generate-certs": "node scripts/generateCertificates.js",
     "generate-verification": "node scripts/generateVerificationCert.js",
+    "sign-certificate": "node scripts/signDeviceCertificate.js",
     "setup-x509": "node scripts/setupX509.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
