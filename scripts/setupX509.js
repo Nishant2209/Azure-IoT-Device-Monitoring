@@ -65,16 +65,77 @@ function createCertificateDirectory() {
   return true;
 }
 
-// Generate test certificates
-function generateTestCertificates() {
-  console.log("🔐 Generating test certificates...");
+// Check if root CA certificates exist
+function checkRootCACertificates() {
+  const certDir = path.join(__dirname, "..", "certificates");
+  const rootCAKeyPath = path.join(certDir, "rootCA.key");
+  const rootCACertPath = path.join(certDir, "rootCA.pem");
+
+  const hasRootCAKey = fs.existsSync(rootCAKeyPath);
+  const hasRootCACert = fs.existsSync(rootCACertPath);
+
+  if (hasRootCAKey && hasRootCACert) {
+    console.log("✅ Existing Root CA certificates found");
+    console.log(`   - Root CA Certificate: ${rootCACertPath}`);
+    console.log(`   - Root CA Private Key: ${rootCAKeyPath}`);
+    return { exists: true, keyPath: rootCAKeyPath, certPath: rootCACertPath };
+  } else if (hasRootCAKey || hasRootCACert) {
+    console.log("⚠️  Incomplete Root CA certificates found");
+    console.log(`   - rootCA.key exists: ${hasRootCAKey}`);
+    console.log(`   - rootCA.pem exists: ${hasRootCACert}`);
+    console.log("   Will generate missing certificates...");
+    return { exists: false, partial: true };
+  } else {
+    console.log("ℹ️  No existing Root CA certificates found");
+    console.log("   Will generate new Root CA certificates...");
+    return { exists: false, partial: false };
+  }
+}
+
+// Generate or use existing certificates
+function generateCertificates() {
+  console.log("🔐 Setting up certificates...");
+
+  const rootCAStatus = checkRootCACertificates();
+
   try {
-    const generateScript = path.join(__dirname, "generateCertificates.js");
-    execSync(`node "${generateScript}"`, { stdio: "inherit" });
-    console.log("✅ Test certificates generated");
+    if (rootCAStatus.exists) {
+      // Use existing Root CA to sign new device certificate
+      console.log(
+        "🔄 Using existing Root CA to generate device certificate..."
+      );
+      const signScript = path.join(__dirname, "signDeviceCertificate.js");
+      execSync(`node "${signScript}"`, { stdio: "inherit" });
+
+      // Generate verification key if it doesn't exist
+      const verificationKeyPath = path.join(
+        __dirname,
+        "..",
+        "certificates",
+        "verification.key"
+      );
+      if (!fs.existsSync(verificationKeyPath)) {
+        console.log("🔑 Generating verification key...");
+        execSync(`openssl genrsa -out "${verificationKeyPath}" 4096`, {
+          stdio: "inherit",
+        });
+        console.log("✅ Verification key generated");
+      } else {
+        console.log("✅ Verification key already exists");
+      }
+
+      console.log("✅ Certificate setup completed using existing Root CA");
+    } else {
+      // Generate everything from scratch
+      console.log("🔄 Generating complete certificate chain from scratch...");
+      const generateScript = path.join(__dirname, "generateCertificates.js");
+      execSync(`node "${generateScript}"`, { stdio: "inherit" });
+      console.log("✅ Complete certificate chain generated");
+    }
+
     return true;
   } catch (error) {
-    console.log("❌ Failed to generate certificates:", error.message);
+    console.log("❌ Failed to setup certificates:", error.message);
     return false;
   }
 }
@@ -97,6 +158,9 @@ function displayNextSteps() {
   console.log("🔧 Useful Commands:");
   console.log("- Generate certificates: npm run generate-certs");
   console.log(
+    "- Sign device certificate: npm run sign-certificate [device-id]"
+  );
+  console.log(
     "- Generate verification cert: npm run generate-verification <code>"
   );
   console.log("- Run device: npm run device");
@@ -114,7 +178,7 @@ async function setup() {
     { name: "Installing dependencies", fn: installDependencies },
     { name: "Creating certificate directory", fn: createCertificateDirectory },
     { name: "Checking configuration", fn: checkConfig },
-    { name: "Generating test certificates", fn: generateTestCertificates },
+    { name: "Setting up certificates", fn: generateCertificates },
   ];
 
   for (const step of steps) {
