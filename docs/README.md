@@ -277,6 +277,22 @@ npm run monitor:iothub
 npm run test-eventhub
 ```
 
+### **Certificate Management**
+
+```bash
+# Complete X.509 certificate setup (detects existing Root CA)
+npm run setup-x509
+
+# Generate complete certificate chain from scratch
+npm run generate-certs
+
+# Sign device certificate using existing Root CA
+npm run sign-certificate [optional-device-id]
+
+# Generate verification certificate for Azure
+npm run generate-verification <verification-code>
+```
+
 ### **Utilities**
 
 ```bash
