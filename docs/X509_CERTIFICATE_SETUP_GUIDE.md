@@ -42,20 +42,52 @@ sudo apt-get install openssl
 
 ## 📋 Step 1: Generate Test Certificates
 
-For development and testing, use our automated script:
+### Option A: Automated Setup (Recommended)
+
+For a complete automated setup that handles existing certificates intelligently:
+
+```bash
+# Complete X.509 setup with smart certificate handling
+npm run setup-x509
+```
+
+This script will:
+
+- ✅ Check if `rootCA.pem` and `rootCA.key` already exist
+- 🔄 **If they exist**: Use them to sign new device certificates
+- 🏗️ **If they don't exist**: Create complete certificate chain from scratch
+- 🔑 Ensure verification key exists
+- 📋 Generate certificates with fixed names for config compatibility
+
+### Option B: Manual Certificate Generation
+
+For development and testing, use the certificate generation script directly:
 
 ```bash
 # Generate test certificates
 npm run generate-certs
 ```
 
-This creates:
+### Option C: Sign Device Certificate with Existing Root CA
+
+If you already have `rootCA.pem` and `rootCA.key` and just need device certificates:
+
+```bash
+# Sign device certificate using existing Root CA
+npm run sign-certificate [optional-device-id]
+```
+
+### Generated Files
+
+All methods create:
 
 - `certificates/rootCA.pem` - Root CA certificate
 - `certificates/rootCA.key` - Root CA private key
-- `certificates/device-cert.pem` - Device certificate
-- `certificates/device-key.pem` - Device private key
+- `certificates/device-cert.pem` - Device certificate (fixed name for config compatibility)
+- `certificates/device-key.pem` - Device private key (fixed name for config compatibility)
 - `certificates/verification.key` - For Azure verification
+
+**Note:** The setup script intelligently detects existing Root CA certificates and reuses them, ensuring consistency across certificate generations.
 
 ## 🏭 Step 2: Azure Device Provisioning Service (DPS) Configuration
 
@@ -147,8 +179,8 @@ module.exports = {
     registrationId: "windows-device-01", // Must match certificate CN
     globalEndpoint: "global.azure-devices-provisioning.net",
     x509: {
-      certFile: "./certificates/device-cert.pem",
-      keyFile: "./certificates/device-key.pem",
+      certFile: "./certificates/device-cert.pem", // Fixed filename
+      keyFile: "./certificates/device-key.pem", // Fixed filename
       passphrase: "", // Only if private key is encrypted
     },
   },
